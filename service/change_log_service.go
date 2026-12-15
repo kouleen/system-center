@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"hash/fnv"
+	"strconv"
 
 	"github.com/bwmarrin/snowflake"
 	"github.com/kouleen/idl/kitex_gen/system"
@@ -24,14 +26,22 @@ func QueryChangeLogPage(ctx context.Context, req *system.SystemChangeLogRequest)
 	}, err
 }
 
-func BatchCreateChangeLog(ctx context.Context, reqList []*system.SystemChangeLogRequest) (err error) {
-	node, err := snowflake.NewNode(1)
-	if err != nil {
-		return
+// BatchCreateChangeLog 批量落库变更日志。
+// idSeed 非空时按 (idSeed, 行下标) 生成确定性的主键，配合唯一键冲突忽略，
+// 保证分片落库失败重投时不会产生重复记录；为空时退回雪花 ID。
+func BatchCreateChangeLog(ctx context.Context, reqList []*system.SystemChangeLogRequest, idSeed string) (err error) {
+	var node *snowflake.Node
+	if idSeed == "" {
+		if node, err = snowflake.NewNode(1); err != nil {
+			return
+		}
 	}
 	entityList := make([]*modle.SystemChangeLog, len(reqList))
 	for index, req := range reqList {
-		id := node.Generate().Int64()
+		id := changeLogID(idSeed, index)
+		if node != nil {
+			id = node.Generate().Int64()
+		}
 		entityList[index] = &modle.SystemChangeLog{
 			ID:     id,
 			Schema: req.GetSchema(),
@@ -43,6 +53,19 @@ func BatchCreateChangeLog(ctx context.Context, reqList []*system.SystemChangeLog
 		}
 	}
 	return repository.BatchCreateChangeLog(ctx, entityList)
+}
+
+// changeLogID 由 seed 与行下标派生稳定的 int64 主键。
+func changeLogID(seed string, index int) int64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(seed))
+	_, _ = h.Write([]byte("#"))
+	_, _ = h.Write([]byte(strconv.Itoa(index)))
+	id := int64(h.Sum64() & 0x7FFFFFFFFFFFFFFF)
+	if id == 0 {
+		return 1
+	}
+	return id
 }
 
 func DeleteChangeLog(ctx context.Context, req *system.SystemChangeLogRequest) (r bool, err error) {

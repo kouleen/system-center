@@ -8,6 +8,7 @@ import (
 	"github.com/kouleen/system-center/modle"
 	"github.com/kouleen/system-center/utils"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func QueryChangeLogPage(ctx context.Context, req *system.SystemChangeLogRequest) (res []*modle.SystemChangeLog, total int64, err error) {
@@ -41,10 +42,11 @@ func QueryChangeLogPage(ctx context.Context, req *system.SystemChangeLogRequest)
 	return
 }
 
+// BatchCreateChangeLog 批量写入变更日志，主键冲突时忽略，保证重投幂等。
 func BatchCreateChangeLog(ctx context.Context, entityList []*modle.SystemChangeLog) (err error) {
 	return mysql.GetWriteMysqlDDB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if len(entityList) > 0 {
-			if err = tx.Model(&modle.SystemChangeLog{}).Create(entityList).Error; err != nil {
+			if err = tx.Model(&modle.SystemChangeLog{}).Clauses(clause.OnConflict{DoNothing: true}).Create(entityList).Error; err != nil {
 				return err
 			}
 		}
