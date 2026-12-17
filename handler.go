@@ -260,6 +260,11 @@ func (s *SystemServiceImpl) DeleteSystemBulletin(ctx context.Context, systemBull
 	return handle.DeleteBulletin(ctx, systemBulletinRequest)
 }
 
+// SendSystemBulletin implements the SystemServiceImpl interface.
+func (s *SystemServiceImpl) SendSystemBulletin(ctx context.Context, systemBulletinRequest *system.SystemBulletinRequest) (resp bool, err error) {
+	return handle.SendBulletin(ctx, systemBulletinRequest)
+}
+
 // QuerySystemEducationPage implements the SystemServiceImpl interface.
 func (s *SystemServiceImpl) QuerySystemEducationPage(ctx context.Context, systemEducationRequest *system.SystemEducationRequest) (resp *system.SystemEducationPageResponse, err error) {
 	return handle.QueryEducationPage(ctx, systemEducationRequest)

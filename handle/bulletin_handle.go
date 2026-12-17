@@ -37,6 +37,13 @@ func DeleteBulletin(ctx context.Context, req *system.SystemBulletinRequest) (res
 	return service.DeleteBulletin(ctx, req)
 }
 
+func SendBulletin(ctx context.Context, req *system.SystemBulletinRequest) (resp bool, err error) {
+	if req.GetIdList() == nil || len(req.GetIdList()) == 0 {
+		return false, errors.New("id is required ")
+	}
+	return service.SendBulletin(ctx, req)
+}
+
 func checkCreateBulletin(req *system.SystemBulletinRequest) error {
 	if req.GetTitle() == "" {
 		return errors.New("title is required")

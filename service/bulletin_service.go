@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/bwmarrin/snowflake"
 	"github.com/kouleen/common/pkg/ctxutil"
+	"github.com/kouleen/common/pkg/sse"
 	"github.com/kouleen/idl/kitex_gen/system"
 	"github.com/kouleen/system-center/modle"
 	"github.com/kouleen/system-center/repository"
@@ -82,6 +84,26 @@ func DeleteBulletin(ctx context.Context, req *system.SystemBulletinRequest) (res
 	}
 	if err = repository.BatchUpdateBulletin(ctx, itemList); err != nil {
 		return
+	}
+	return true, nil
+}
+
+func SendBulletin(ctx context.Context, req *system.SystemBulletinRequest) (resp bool, err error) {
+	itemList, err := repository.QueryBulletinByIdList(ctx, req.GetIdList())
+	if err != nil || len(req.GetIdList()) != len(itemList) {
+		return
+	}
+	if len(req.GetUserIdList()) > 0 {
+		for _, userId := range req.GetUserIdList() {
+			userIdStr := strconv.FormatInt(userId, 10)
+			if err := sse.PushToUser(ctx, userIdStr, "message", itemList); err != nil {
+				return false, err
+			}
+		}
+		return true, nil
+	}
+	if err := sse.PushToUser(ctx, "", "message", itemList); err != nil {
+		return false, err
 	}
 	return true, nil
 }
