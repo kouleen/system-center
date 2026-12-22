@@ -102,7 +102,3 @@ func BatchUpdateInterface(ctx context.Context, entityList []*modle.SystemInterfa
 		return nil
 	})
 }
-
-func CleanCacheInterface(ctx context.Context, req *system.SystemInterfaceRequest) (resp bool, err error) {
-	return
-}

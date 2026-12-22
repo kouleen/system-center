@@ -2,9 +2,13 @@ package service
 
 import (
 	"context"
+	"encoding/json"
+	"time"
 
 	"github.com/bwmarrin/snowflake"
 	"github.com/kouleen/common/pkg/ctxutil"
+	"github.com/kouleen/common/pkg/logutil"
+	"github.com/kouleen/common/pkg/redis"
 	"github.com/kouleen/idl/kitex_gen/system"
 	"github.com/kouleen/system-center/modle"
 	"github.com/kouleen/system-center/repository"
@@ -105,5 +109,20 @@ func DeleteInterface(ctx context.Context, req *system.SystemInterfaceRequest) (r
 }
 
 func CleanCacheInterface(ctx context.Context, req *system.SystemInterfaceRequest) (resp bool, err error) {
-	return repository.CleanCacheInterface(ctx, req)
+	redisClient := redis.GetRedisClient()
+	message, err := json.Marshal(struct {
+		InstanceID  string `json:"instance_id"`  // 发布方实例ID，订阅方据此跳过自己发的消息
+		TriggeredAt int64  `json:"triggered_at"` // 发布时间戳（秒）
+	}{
+		InstanceID:  ctxutil.GetTraceId(ctx),
+		TriggeredAt: time.Now().Unix(),
+	})
+	if err != nil {
+		return false, err
+	}
+	if err = redisClient.Publish(ctx, "gateway:idl:update", message).Err(); err != nil {
+		logutil.CtxError(ctx, "publish IDL update event failed: %v", err)
+		return false, err
+	}
+	return true, nil
 }
