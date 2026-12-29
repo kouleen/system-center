@@ -53,7 +53,7 @@ func CreateMenu(ctx context.Context, entity *modle.SystemMenu) (err error) {
 }
 
 func BatchCreateMenu(ctx context.Context, entityList []*modle.SystemMenu) (err error) {
-	return mysql.GetReadMysqlDDB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return mysql.GetWriteMysqlDDB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if len(entityList) > 0 {
 			if err = tx.Model(&modle.SystemMenu{}).Create(entityList).Error; err != nil {
 				return err
