@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"errors"
 	"hash/fnv"
+	"os"
 	"strconv"
 
 	"github.com/bwmarrin/snowflake"
@@ -69,6 +71,10 @@ func changeLogID(seed string, index int) int64 {
 }
 
 func DeleteChangeLog(ctx context.Context, req *system.SystemChangeLogRequest) (r bool, err error) {
+	dev := os.Getenv("DEV")
+	if dev != "dev" {
+		return false, errors.New("操作被拒绝")
+	}
 	if err = repository.BatchDeleteChangeLog(ctx, req.GetIdList()); err != nil {
 		return
 	}
