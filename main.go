@@ -13,5 +13,5 @@ func main() {
 	// etcd注册中心
 	bootstrap.Run(rpc.SYSTEM_RPC_SERVER, func(option ...server.Option) server.Server {
 		return systemservice.NewServer(new(SystemServiceImpl), option...)
-	}, bootstrap.WithServerMiddleware(middleware.RpcServerMiddleware))
+	}, bootstrap.WithServerMiddleware(middleware.RpcServerMiddleware, middleware.TxServerMiddleware))
 }
